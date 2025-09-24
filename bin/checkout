@@ -1,33 +1,35 @@
-$LOAD_PATH.unshift(File.expand_path("../../lib", __FILE__))
+#!/usr/bin/env ruby
 
-require "acme/catalog"
-require "acme/delivery_rules"
-require "acme/offers/buy_one_get_second_half"
-require "acme/basket"
+$LOAD_PATH.unshift(File.expand_path("../../src", __FILE__))
 
-catalog = Acme::Catalog.new([
-  { code: "R01", name: "Red Widget",   price_cents: 3295 },
-  { code: "G01", name: "Green Widget", price_cents: 2495 },
-  { code: "B01", name: "Blue Widget",  price_cents:  795 }
+require "shopcore/product_store"
+require "shopcore/shipping_calculator"
+require "shopcore/promotions/second_item_discount"
+require "shopcore/shopping_cart"
+
+product_store = ShopCore::ProductStore.new([
+  { sku: "R01", title: "Red Widget",   cost_cents: 3295 },
+  { sku: "G01", title: "Green Widget", cost_cents: 2495 },
+  { sku: "B01", title: "Blue Widget",  cost_cents:  795 }
 ])
 
-delivery = Acme::DeliveryRules.new([
-  { upto_cents: 5000, fee_cents: 495 },   
-  { upto_cents: 9000, fee_cents: 295 },  
-  { upto_cents: Float::INFINITY, fee_cents: 0 } 
+shipping_calculator = ShopCore::ShippingCalculator.new([
+  { max_cents: 5000, cost_cents: 495 },   
+  { max_cents: 9000, cost_cents: 295 },  
+  { max_cents: Float::INFINITY, cost_cents: 0 } 
 ])
 
-offers = [
-  Acme::Offers::BuyOneGetSecondHalf.new("R01")
+promotions = [
+  ShopCore::Promotions::SecondItemDiscount.new("R01")
 ]
 
-basket = Acme::Basket.new(catalog: catalog, delivery_rules: delivery, offers: offers)
+cart = ShopCore::ShoppingCart.new(product_store: product_store, shipping_calculator: shipping_calculator, promotions: promotions)
 
 if ARGV.empty?
-  warn "Usage: bin/checkout CODE [CODE ...]"
+  warn "Usage: bin/checkout SKU [SKU ...]"
   exit 1
 end
 
-ARGV.each { |code| basket.add(code) }
+ARGV.each { |sku| cart.add_item(sku) }
 
-puts basket.total_formatted
+puts cart.total_formatted

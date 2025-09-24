@@ -1,7 +1,7 @@
-module Acme
-  module Money
+module ShopCore
+  module CurrencyFormatter
     module_function
-    def format(cents)
+    def format_cents(cents)
       sign = cents < 0 ? "-" : ""
       abs = cents.abs
       dollars = abs / 100
@@ -10,7 +10,7 @@ module Acme
       Kernel.format(format_str, sign, dollars, remainder)  
     end
 
-    def rounded_div(value, denominator)
+    def round_half_up(value, denominator)
       (value + denominator / 2) / denominator
     end
   end

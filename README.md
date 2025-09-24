@@ -1,6 +1,6 @@
-# Shopping Basket Implementation
+# Shopping Cart Implementation
 
-A clean, extensible checkout engine built with Ruby that models **products**, **offers**, and **delivery rules** using dependency injection and strategy patterns for maximum flexibility.
+A clean, extensible checkout engine built with Ruby that models **products**, **promotions**, and **shipping rules** using dependency injection and strategy patterns for maximum flexibility.
 
 ---
 
@@ -8,20 +8,20 @@ A clean, extensible checkout engine built with Ruby that models **products**, **
 
 ### Design
 
-- **Catalog**: immutable product list (`code`, `name`, `price_cents`).
-- **Basket**: accepts dependencies (catalog, delivery rules, offers). It exposes `add(code)` and `total`.
-- **Offers (Strategy Pattern)**: each offer responds to `discount_cents(items)` and returns the **discount** (in cents) it applies.
-  - Initial offer implemented: **Buy one R01, get the second half price**.
-- **Delivery Rules**: a banded calculator that maps **subtotal after discounts** to a shipping fee.
+- **ProductStore**: immutable product inventory (`sku`, `title`, `cost_cents`).
+- **ShoppingCart**: accepts dependencies (product_store, shipping_calculator, promotions). It exposes `add_item(sku)` and `calculate_total`.
+- **Promotions (Strategy Pattern)**: each promotion responds to `calculate_discount(cart_items)` and returns the **discount** (in cents) it applies.
+  - Initial promotion implemented: **Buy one R01, get the second half price**.
+- **ShippingCalculator**: a tiered calculator that maps **subtotal after discounts** to a shipping fee.
 
 All money is handled in **integer cents** to avoid floating-point errors. Where half cents occur (e.g. 50% of $32.95), we round **half up** to the nearest cent (e.g. $16.475 → $16.48).
 
 ### Assumptions
 
 - Currency is USD. No tax/VAT.
-- Delivery fee depends on the **discounted subtotal**.
-- Offers are additive and applied on top of each other (if more were added later). Order doesn't matter as they compute **discounts**, not mutated prices.
-- Unknown product codes raise an error.
+- Shipping fee depends on the **discounted subtotal**.
+- Promotions are additive and applied on top of each other (if more were added later). Order doesn't matter as they compute **discounts**, not mutated prices.
+- Unknown product SKUs raise an error.
 
 ### Example
 
@@ -31,13 +31,13 @@ Given products:
 - G01 (Green) — $24.95
 - B01 (Blue) — $7.95
 
-Delivery rules:
+Shipping rules:
 
 - subtotal **under $50** → **$4.95**
 - subtotal **under $90** → **$2.95**
 - subtotal **$90 or more** → **free**
 
-Offer:
+Promotion:
 
 - **Buy one R01, get the second half price**
 
@@ -78,16 +78,16 @@ bundle exec rspec
 ├── Gemfile
 ├── bin/
 │   └── checkout       
-├── lib/
-│   └── acme/
-│       ├── basket.rb
-│       ├── catalog.rb
-│       ├── delivery_rules.rb
-│       ├── money.rb
-│       └── offers/
-│           └── buy_one_get_second_half.rb
+├── src/
+│   └── shopcore/
+│       ├── shopping_cart.rb
+│       ├── product_store.rb
+│       ├── shipping_calculator.rb
+│       ├── currency_formatter.rb
+│       └── promotions/
+│           └── second_item_discount.rb
 └── spec/
-    ├── basket_spec.rb
+    ├── shopping_cart_spec.rb
     └── spec_helper.rb
 ```
 
@@ -95,8 +95,8 @@ bundle exec rspec
 
 ## Notes on extensibility
 
-- Add new promotion types by creating more classes in `lib/acme/offers/` that implement `discount_cents(items)`.
-- Swap delivery logic by passing a different object that responds to `fee_for(subtotal_cents)`.
-- `Basket` has a **tiny interface** and uses **dependency injection** to keep it testable and open for extension.
+- Add new promotion types by creating more classes in `src/shopcore/promotions/` that implement `calculate_discount(cart_items)`.
+- Swap shipping logic by passing a different object that responds to `calculate_fee(subtotal_cents)`.
+- `ShoppingCart` has a **tiny interface** and uses **dependency injection** to keep it testable and open for extension.
 
 ---
