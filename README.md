@@ -18,6 +18,7 @@ All money is handled in **integer cents** to avoid floating-point errors. Where 
 
 ### Assumptions
 
+//assumptions added for readability
 - Currency is USD. No tax/VAT.
 - Shipping fee depends on the **discounted subtotal**.
 - Promotions are additive and applied on top of each other (if more were added later). Order doesn't matter as they compute **discounts**, not mutated prices.
